@@ -83,11 +83,12 @@ function levelPill(lv) {
 /* ---------------- Navigation ---------------- */
 const NAV = [
   { route: '#/', icon: 'home', label: 'Start', short: 'Start' },
-  { route: '#/grammatik', icon: 'grammar', label: 'Grammatik', short: 'Grammatik' },
+  { route: '#/grammatik', icon: 'grammar', label: 'Grammatik', short: 'Gramm.' },
+  { route: '#/wortschatz', icon: 'vocab', label: 'Wortschatz', short: 'Wörter' },
   { route: '#/phrasen', icon: 'phrase', label: 'Redewendungen', short: 'Wendungen' },
   { route: '#/hoeren', icon: 'headphones', label: 'Hören', short: 'Hören' },
   { route: '#/karten', icon: 'cards', label: 'Karteikarten', short: 'Karten' },
-  { route: '#/fortschritt', icon: 'chart', label: 'Fortschritt', short: 'Fortschritt' }
+  { route: '#/fortschritt', icon: 'chart', label: 'Fortschritt', short: 'Stand' }
 ];
 
 function renderSidebar(active) {
@@ -109,7 +110,7 @@ function renderSidebar(active) {
       <span class="brand-mark"><i></i><i></i><i></i></span>
       <span class="brand-text">
         <b>Deutsch lernen</b>
-        <span>A1 – B2 · Grammatik &amp; Hören</span>
+        <span>A1 – B2 · Grammatik, Wortschatz &amp; Hören</span>
       </span>
     </a>
     <div class="nav-label">Bereiche</div>
@@ -148,6 +149,7 @@ function render() {
   let activeNav = '#/' + r.name;
   if (r.name === 'home') activeNav = '#/';
   if (r.name === 'lektion') activeNav = '#/grammatik';
+  if (r.name === 'wortschatz') activeNav = '#/wortschatz';
   if (r.name === 'hoeren') activeNav = '#/hoeren';
   renderSidebar(activeNav);
 
@@ -158,6 +160,8 @@ function render() {
     case 'home': return viewHome(main);
     case 'grammatik': return viewGrammar(main);
     case 'lektion': return viewLesson(main, r.arg);
+    case 'wortschatz':
+      return r.arg === 'eintrag' ? viewWortEintrag(main, r.arg2) : viewWortschatz(main);
     case 'phrasen': return viewPhrases(main);
     case 'hoeren':
       return r.arg === 'text' ? viewListenText(main, r.arg2) : viewListening(main);
@@ -175,6 +179,7 @@ window.addEventListener('hashchange', render);
 function viewHome(main) {
   const gDone = GRAMMAR.filter(t => Store.grammarDone(t.id)).length;
   const hDone = DIALOGS.filter(d => Store.listeningDone(d.id)).length;
+  const wDone = VOCAB_ALL.filter(e => Store.vocabDone(e.id)).length;
   const totalEx = GRAMMAR.reduce((s, t) => s + t.exercises.length, 0);
   const streak = Store.streak();
 
@@ -191,20 +196,21 @@ function viewHome(main) {
   main.innerHTML = `
     <section class="hero">
       <h1>Deutsch lernen, <em>Schritt für Schritt</em></h1>
-      <p>Grammatik von A1 bis B2 mit Übungen, {N} Redewendungen mit Erklärungen auf Deutsch – und Hörtexte in jeder Geschwindigkeit, die du brauchst.</p>
+      <p>Grammatik von A1 bis B2 mit Übungen, {N} Redewendungen, {V} Wortschatz-Einträge zu Synonymen, Antonymen und Wortfamilien – und Hörtexte in jeder Geschwindigkeit, die du brauchst.</p>
       <div class="hero-actions">
         <a class="btn solid" href="#/lektion/${next.id}">${icon('play')} Weiter lernen: ${esc(next.title)}</a>
         <a class="btn" href="#/hoeren/text/${nextH.id}">${icon('headphones')} Hörtext öffnen</a>
       </div>
       <div class="stat-row">
         <div class="stat"><b>${GRAMMAR.length}</b><span>Grammatikthemen</span></div>
+        <div class="stat"><b>${VOCAB_TOTAL}</b><span>Wortschatz-Einträge</span></div>
         <div class="stat"><b>${totalEx}</b><span>Übungen</span></div>
         <div class="stat"><b>${ALL_PHRASES.length}</b><span>Redewendungen</span></div>
         <div class="stat"><b>${DIALOGS.length}</b><span>Hörtexte</span></div>
       </div>
     </section>
 
-    <div class="grid c3" style="margin-top:22px">
+    <div class="grid c2" style="margin-top:22px">
       <a class="mod-card" href="#/grammatik">
         <div class="ico-wrap">${icon('grammar')}</div>
         <h3>Grammatik &amp; Übungen</h3>
@@ -216,6 +222,12 @@ function viewHome(main) {
         <h3>Redewendungen</h3>
         <p>Erst die Erklärung auf Deutsch, auf Klick zusätzlich auf Englisch. Mit Beispiel und Aussprache.</p>
         <div class="meta"><span>${CATS.length - 1} Kategorien · ${ALL_PHRASES.length} Wendungen</span></div>
+      </a>
+      <a class="mod-card" href="#/wortschatz">
+        <div class="ico-wrap">${icon('vocab')}</div>
+        <h3>Wortschatz</h3>
+        <p>Synonyme, Antonyme und Wortfamilien: was ein Wort vom anderen unterscheidet – und wie Präfixe die Bedeutung drehen.</p>
+        <div class="meta"><span class="bar" style="flex:1"><i style="width:${pct(wDone, VOCAB_TOTAL)}%"></i></span> ${wDone}/${VOCAB_TOTAL}</div>
       </a>
       <a class="mod-card" href="#/hoeren">
         <div class="ico-wrap">${icon('headphones')}</div>
@@ -256,7 +268,7 @@ function viewHome(main) {
         <h3 style="font-size:15px;margin-bottom:6px">3 · Hören</h3>
         <p style="font-size:13.5px;color:var(--muted);margin:0">Dialoge langsam oder schnell hören, Transkript einblenden und Fragen beantworten.</p></div>
     </div>
-  `.replace('{N}', ALL_PHRASES.length);
+  `.replace('{N}', ALL_PHRASES.length).replace('{V}', VOCAB_TOTAL);
 }
 
 /* ============================================================
@@ -710,6 +722,764 @@ function showResult() {
   $('#again').addEventListener('click', () => startExercise(st.topic, $('#exHost')));
   const rep = $('#repeatWrong');
   if (rep) rep.addEventListener('click', () => startExercise(st.topic, $('#exHost'), 'repeat'));
+}
+
+/* ============================================================
+   4b. Wortschatz – Synonyme, Antonyme, Wortfamilien
+   ============================================================ */
+const VOCAB_KINDS = {
+  syn: {
+    key: 'syn',
+    label: 'Synonyme',
+    icon: 'vocab',
+    lead: 'Wörter mit gleicher oder sehr ähnlicher Bedeutung',
+    long: 'Synonyme bedeuten fast dasselbe. Der Unterschied liegt im Ton, im Kontext und in der Kombination mit anderen Wörtern – genau das entscheidet, ob ein Satz natürlich klingt.'
+  },
+  ant: {
+    key: 'ant',
+    label: 'Antonyme',
+    icon: 'swap',
+    lead: 'Wörter mit entgegengesetzter Bedeutung',
+    long: 'Antonyme bilden ein Paar aus zwei Gegenpolen. Wer beide Pole kennt, kann genauer beschreiben und muss nicht mit „nicht + Adjektiv“ arbeiten.'
+  },
+  wf: {
+    key: 'wf',
+    label: 'Wortfamilien',
+    icon: 'tree',
+    lead: 'Gleicher Wortstamm, anderes Präfix',
+    long: 'Ein Stamm, viele Präfixe: be-, ent-, ver-, auf-, aus- verändern die Bedeutung systematisch. Wer das Muster einmal erkennt, kann neue Wörter oft erraten, statt sie zu lernen.'
+  }
+};
+
+const VOCAB_BY_KIND = {
+  syn: typeof SYNONYMS !== 'undefined' ? SYNONYMS : [],
+  ant: typeof ANTONYMS !== 'undefined' ? ANTONYMS : [],
+  wf: typeof WORDFAMILIES !== 'undefined' ? WORDFAMILIES : []
+};
+const VOCAB_KIND_ORDER = ['syn', 'ant', 'wf'];
+const VOCAB_ALL = VOCAB_KIND_ORDER.reduce((a, k) => a.concat(VOCAB_BY_KIND[k]), []);
+const VOCAB_TOTAL = VOCAB_ALL.length;
+
+function vocabKindOf(id) {
+  const p = String(id).slice(0, 2);
+  return p === 'sy' ? 'syn' : p === 'an' ? 'ant' : 'wf';
+}
+function vocabFind(id) {
+  return VOCAB_ALL.find(e => e.id === id);
+}
+
+/* Suchindex für alle drei Arten – Präfixe, Wortformen, Erklärungen */
+VOCAB_ALL.forEach(e => {
+  if (e._hay) return;
+  const parts = [e.title, e.core, e.gloss, e.contrast]
+    .concat((e.words || []).map(w => [w.de, w.gloss, w.note, (w.split || []).join('')].join(' ')))
+    .concat((e.examples || []).map(x => x.de + ' ' + x.en));
+  e._hay = norm(parts.join(' '));
+});
+
+/* Eintrag mit Präfix-Zerlegung: [ ['', 'gehen'], ['auf', 'gehen'] ] */
+function priorFixChips(entry) {
+  return (entry.words || []).map(w => {
+    if (Array.isArray(w.split) && w.split.length === 2) {
+      return `<span class="pfx-chip"><em>${esc(w.split[0])}</em>${esc(w.split[1])}</span>`;
+    }
+    return `<span class="pfx-chip">${esc(w.de)}</span>`;
+  }).join('');
+}
+
+/* Anzeige eines Wortes mit farbigem Präfix */
+function splitWord(split) {
+  if (!Array.isArray(split) || split.length !== 2) return '';
+  const pre = split[0] ? `<b class="pre">${esc(split[0])}</b>` : '<b class="pre">·</b>';
+  return pre + `<span class="stem">${esc(split[1])}</span>`;
+}
+
+/* ---------- Übersicht ---------- */
+const vocabState = { kind: 'syn', level: 'alle', q: '', nurOffen: false };
+
+function viewWortschatz(main) {
+  const tabs = VOCAB_KIND_ORDER.map(k => {
+    const K = VOCAB_KINDS[k];
+    const n = VOCAB_BY_KIND[k].length;
+    return `<button class="vocab-tab${vocabState.kind === k ? ' active' : ''}" data-kind="${k}">
+      ${icon(K.icon)}<span class="vt-lb">${K.label}</span><span class="vt-n">${n}</span></button>`;
+  }).join('');
+
+  const lvTabs = ['alle'].concat(LEVELS).map(lv => {
+    const n = lv === 'alle'
+      ? VOCAB_BY_KIND[vocabState.kind].length
+      : VOCAB_BY_KIND[vocabState.kind].filter(e => e.level === lv).length;
+    return `<button class="level-tab${vocabState.level === lv ? ' active' : ''}" data-lv="${lv}">${lv === 'alle' ? 'Alle' : lv}<span class="n">${n}</span></button>`;
+  }).join('');
+
+  const doneTotal = VOCAB_ALL.filter(e => Store.vocabDone(e.id)).length;
+
+  main.innerHTML = `
+    <div class="page-head">
+      <div class="eyebrow">Wortschatz · ${VOCAB_TOTAL} Einträge</div>
+      <h1>Wörter, die zusammengehören</h1>
+      <div class="sub">Synonyme, Antonyme und Wortfamilien – jeweils mit einer Erklärung auf Deutsch und einer Übung dazu. Ab 70 % gilt ein Eintrag als geschafft. Bisher: ${doneTotal} von ${VOCAB_TOTAL}.</div>
+    </div>
+
+    <div class="vocab-tabs">${tabs}</div>
+    <div class="vocab-lead" id="vocabLead">${esc(VOCAB_KINDS[vocabState.kind].long)}</div>
+
+    <div class="search-wrap" style="margin-top:16px">
+      <span class="mag">${icon('search')}</span>
+      <input type="search" id="vSearch" placeholder="Suchen – z. B. „gehen“, „ver-“, „groß“, „steigen“ …" value="${esc(vocabState.q)}">
+    </div>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap">
+      ${lvTabs}
+      <span class="vsep" style="width:1px;height:20px;background:var(--line);margin:0 4px"></span>
+      <button class="cat-tab${vocabState.nurOffen ? ' active' : ''}" data-open="1">Nur offene</button>
+    </div>
+
+    <div id="vocabList" class="vocab-grid"></div>
+    <div class="empty" id="vEmpty" style="display:none"><h3>Nichts gefunden</h3><p>Versuch ein anderes Stichwort oder setz den Filter zurück.</p></div>
+  `;
+
+  renderVocabList();
+
+  $$('[data-kind]', main).forEach(b => b.addEventListener('click', () => {
+    vocabState.kind = b.dataset.kind;
+    vocabState.level = 'alle';
+    viewWortschatz(main);
+  }));
+
+  $$('[data-lv]', main).forEach(b => b.addEventListener('click', () => {
+    vocabState.level = b.dataset.lv;
+    $$('[data-lv]', main).forEach(x => x.classList.toggle('active', x === b));
+    renderVocabList();
+  }));
+
+  const openBtn = $('[data-open]', main);
+  openBtn.addEventListener('click', () => {
+    vocabState.nurOffen = !vocabState.nurOffen;
+    openBtn.classList.toggle('active', vocabState.nurOffen);
+    renderVocabList();
+  });
+
+  const inp = $('#vSearch', main);
+  inp.addEventListener('input', e => {
+    vocabState.q = e.target.value;
+    renderVocabList();
+  });
+}
+
+function renderVocabList() {
+  const host = $('#vocabList');
+  if (!host) return;
+  const q = norm(vocabState.q);
+
+  const list = VOCAB_BY_KIND[vocabState.kind].filter(e => {
+    if (vocabState.level !== 'alle' && e.level !== vocabState.level) return false;
+    if (vocabState.nurOffen && Store.vocabDone(e.id)) return false;
+    if (!q) return true;
+    return (e._hay || '').indexOf(q) > -1;
+  });
+
+  /* Treffer im Titel oder in einem der Wörter zuerst – dort sucht man meistens. */
+  if (q) {
+    const rank = e => {
+      const head = norm([e.title, e.core].concat((e.words || []).map(w => w.de)).join(' '));
+      return head.indexOf(q) > -1 ? 0 : 1;
+    };
+    list.sort((a, b) => rank(a) - rank(b));
+  }
+
+  const empty = $('#vEmpty');
+  if (empty) empty.style.display = list.length ? 'none' : 'block';
+
+  host.innerHTML = list.map(e => {
+    const v = Store.vocabOf(e.id);
+    const done = v.best >= 70;
+    const kind = VOCAB_KINDS[vocabState.kind];
+    const words = (e.words || []).slice(0, 4).map(w =>
+      `<span class="vw">${esc(w.de)}</span>`).join('');
+    return `
+      <a class="vocab-card${done ? ' done' : ''}" href="#/wortschatz/eintrag/${e.id}">
+        <div class="vc-top">
+          <span class="vc-ico">${icon(kind.icon)}</span>
+          <div class="vc-head">
+            <h3>${esc(e.title)}</h3>
+            <div class="vc-core">${esc(e.core || '')}</div>
+          </div>
+          ${levelPill(e.level)}
+        </div>
+        <div class="vc-words">${words}${(e.words || []).length > 4 ? `<span class="vw more">+${e.words.length - 4}</span>` : ''}</div>
+        <div class="vc-foot">
+          <span class="bar ${done ? 'gruen' : ''}"><i style="width:${v.best}%"></i></span>
+          <span class="vc-score">${v.tries ? v.best + ' %' : 'neu'}</span>
+          ${done ? '<span class="pill done">geschafft</span>' : ''}
+        </div>
+      </a>`;
+  }).join('');
+}
+
+/* ---------- Detailseite ---------- */
+function viewWortEintrag(main, id) {
+  const e = vocabFind(id);
+  if (!e) {
+    main.innerHTML = `<div class="empty"><h3>Diesen Eintrag gibt es nicht.</h3><p><a class="btn" href="#/wortschatz">Zur Übersicht</a></p></div>`;
+    return;
+  }
+  const kind = vocabKindOf(e.id);
+  const K = VOCAB_KINDS[kind];
+  const v = Store.vocabOf(e.id);
+  const list = VOCAB_BY_KIND[kind];
+  const idx = list.indexOf(e);
+  const prev = idx > 0 ? list[idx - 1] : null;
+  const next = idx < list.length - 1 ? list[idx + 1] : null;
+
+  const wordRows = (e.words || []).map(w => `
+    <li class="wd-row">
+      <div class="wd-main">
+        ${Array.isArray(w.split) ? `<span class="wd-de split">${splitWord(w.split)}</span>` : `<span class="wd-de">${esc(w.de)}</span>`}
+        ${w.level ? levelPill(w.level) : ''}
+        <button class="ico-btn" data-say="${esc(w.de.replace(/^(der|die|das)\s+/i, ''))}" title="Anhören" aria-label="Anhören">${icon('play')}</button>
+      </div>
+      ${w.gloss ? `<div class="wd-note">${esc(w.gloss)}</div>` : ''}
+      ${w.note ? `<div class="wd-note">${esc(w.note)}</div>` : ''}
+      ${w.example ? `<div class="wd-eg">„${esc(w.example)}“</div>` : ''}
+    </li>`).join('');
+
+  main.innerHTML = `
+    <div class="crumb" style="margin-bottom:14px">
+      <a href="#/wortschatz">Wortschatz</a> ${icon('arrowRight')}
+      <a href="#/wortschatz">${K.label}</a> ${icon('arrowRight')}
+      <span>${esc(e.title)}</span>
+    </div>
+
+    <div class="page-head" style="margin-bottom:20px">
+      <div class="eyebrow">${icon(K.icon)} ${K.label}</div>
+      <h1>${esc(e.title)}</h1>
+      <div class="sub">${esc(e.core || '')}</div>
+      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:14px">
+        ${levelPill(e.level)}
+        <span class="pill plain">${(e.words || []).length} Wörter</span>
+        ${v.tries ? `<span class="pill ${v.best >= 70 ? 'done' : 'plain'}">Bestes Ergebnis: ${v.best} %</span>` : '<span class="pill plain">noch nicht geübt</span>'}
+        <button class="btn ghost small" id="sayAll">${icon('sound')} Alle anhören</button>
+      </div>
+    </div>
+
+    ${kind === 'wf' ? `
+    <div class="card block wf-card">
+      <h3 style="font-size:15px;margin-bottom:4px">Der Stamm und seine Präfixe</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 16px">Das Präfix steht farbig vor dem Stamm. Klick auf ein Wort, um es zu hören.</p>
+      <div class="pfx-row">${priorFixChips(e)}</div>
+      <div class="wf-map">
+        ${(e.words || []).map(w => `
+          <div class="wf-node" data-say="${esc(w.de.replace(/^(der|die|das)\s+/i, ''))}">
+            <div class="wf-w">${Array.isArray(w.split) ? splitWord(w.split) : esc(w.de)}</div>
+            <div class="wf-g">${esc(w.gloss || '')}</div>
+            ${w.level ? `<div class="wf-l">${w.level}</div>` : ''}
+          </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    <div class="card block">
+      <h3 style="font-size:15px;margin-bottom:12px">Die Wörter im Einzelnen</h3>
+      <ul class="wd-list">${wordRows}</ul>
+    </div>
+
+    <div class="card block prose">
+      <h3>Erklärung</h3>
+      <p>${e.gloss || ''}</p>
+    </div>
+
+    ${e.contrast ? `
+    <div class="card block contrast-card">
+      <div class="cc-label">${icon('spark')} Worauf du achten solltest</div>
+      <p>${e.contrast}</p>
+    </div>` : ''}
+
+    <div class="block">
+      <h3 style="font-size:15px;margin-bottom:12px">Beispiele – zum Anhören</h3>
+      <ul class="example-list">
+        ${(e.examples || []).map(x => `
+          <li class="example">
+            <button class="play" data-say="${esc(x.de)}" aria-label="Satz anhören">${icon('play')}</button>
+            <span class="txt"><div class="de-s">${esc(x.de)}</div><div class="tr">${esc(x.en)}</div></span>
+          </li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="card" style="margin-top:26px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+      <div>
+        <h3 style="font-size:16px">Jetzt üben</h3>
+        <p style="font-size:13.5px;color:var(--muted);margin:4px 0 0">Sechs bis acht Fragen zu diesem Eintrag: Bedeutung, Gegenteil, Präfix und Satzbau. Ab 70 % gilt er als geschafft.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn accent" id="startWEx">${icon('target')} Übung starten</button>
+      </div>
+    </div>
+    <div id="wexHost"></div>
+
+    <div class="ex-foot" style="margin-top:30px;border-top:1px solid var(--line);padding-top:16px">
+      ${prev ? `<a class="btn ghost small" href="#/wortschatz/eintrag/${prev.id}">${icon('arrowLeft')} ${esc(prev.title)}</a>` : '<span></span>'}
+      ${next ? `<a class="btn ghost small" href="#/wortschatz/eintrag/${next.id}">${esc(next.title)} ${icon('arrowRight')}</a>` : '<span></span>'}
+    </div>
+  `;
+
+  const speak = (txt) => {
+    Speech.unlock();
+    Speech.speak(txt, { rate: Store.stats().speechRate || 0.95 });
+  };
+
+  $$('[data-say]', main).forEach(b => b.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    speak(b.dataset.say);
+    b.classList.add('playing');
+    setTimeout(() => b.classList.remove('playing'), 900);
+  }));
+
+  $('#sayAll').addEventListener('click', () => {
+    const seq = (e.words || []).map(w => w.de.replace(/^(der|die|das)\s+/i, ''));
+    speak(seq.join(', '));
+    toast('Alle Wörter werden vorgelesen');
+  });
+
+  $('#startWEx').addEventListener('click', (ev) => {
+    const btn = ev.currentTarget;
+    startVocabExercise(e, $('#wexHost'));
+    btn.disabled = true;
+    btn.innerHTML = icon('target') + ' Übung läuft …';
+    setTimeout(() => $('#wexHost').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  });
+}
+
+/* ---------- Übungsgenerator ---------- */
+/* Baut aus einem Eintrag sechs bis acht Fragen. Reine Ableitung aus den Daten,
+   damit jeder neue Eintrag automatisch eine Übung bekommt. */
+function shuffleArr(a) {
+  const x = a.slice();
+  for (let i = x.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = x[i]; x[i] = x[j]; x[j] = t;
+  }
+  return x;
+}
+
+function bareWord(w) {
+  return String(w).replace(/^(der|die|das)\s+/i, '').trim();
+}
+
+function buildVocabQuestions(e) {
+  const kind = vocabKindOf(e.id);
+  const qs = [];
+  const words = e.words || [];
+  const pick = (arr, n) => shuffleArr(arr).slice(0, n);
+
+  if (kind === 'syn') {
+    /* 1. Welches Wort gehört NICHT zur Gruppe?
+       Störwörter nur aus Gruppen, die kein Wort mit dieser Gruppe teilen –
+       sonst wäre die Aufgabe mehrdeutig. */
+    const mineSet = words.map(w => norm(bareWord(w.de)));
+    const outside = VOCAB_BY_KIND.syn
+      .filter(o => o.id !== e.id && !(o.words || []).some(w => mineSet.indexOf(norm(bareWord(w.de))) > -1))
+      .map(o => (o.words[0] || {}).de)
+      .filter(Boolean)
+      .filter(d => mineSet.indexOf(norm(bareWord(d))) < 0);
+    if (words.length >= 2 && outside.length >= 3) {
+      const intruder = pick(outside, 1)[0];
+      const inside = pick(words.map(w => w.de), 2);
+      const opts = shuffleArr(inside.concat([intruder]));
+      const bare = opts.map(bareWord);
+      if (new Set(bare).size === bare.length) {
+        qs.push({
+          type: 'choice',
+          q: `Welches Wort passt <b>nicht</b> in die Gruppe „${esc(e.core || e.title)}“?`,
+          options: bare,
+          answer: bare.indexOf(bareWord(intruder)),
+          why: `„${esc(bareWord(intruder))}“ gehört zu einer anderen Wortgruppe. Die anderen passen zu „${esc(e.core || '')}“.`
+        });
+      }
+    }
+    /* 2. Bedeutung des Grundworts zuordnen */
+    if (e.core) {
+      const others = Array.from(new Set(
+        VOCAB_BY_KIND.syn.filter(o => o.id !== e.id && o.core && o.core !== e.core).map(o => o.core)
+      ));
+      if (others.length >= 2) {
+        const opts = shuffleArr(pick(others, 2).concat([e.core]));
+        qs.push({
+          type: 'choice',
+          q: `Was bedeuten <b>${esc(words.map(w => bareWord(w.de)).slice(0, 3).join(' · '))}</b>?`,
+          options: opts,
+          answer: opts.indexOf(e.core),
+          why: `Alle Wörter dieser Gruppe drücken aus: <b>${esc(e.core)}</b>.`
+        });
+      }
+    }
+    /* 3. Feine Unterschiede per Lücken-Text – zwei Varianten, damit jede Gruppe
+       mindestens zwei Lückenaufgaben hat. */
+    const withNote = words.filter(w => w.note);
+    const notePicks = shuffleArr(withNote).slice(0, 2);
+    notePicks.forEach(w0 => {
+      qs.push({
+        type: 'fill',
+        q: `Welches Wort der Gruppe ist gemeint? <b>${esc(w0.note)}</b> ___`,
+        answer: [bareWord(w0.de)],
+        why: `„${esc(bareWord(w0.de))}“ – ${esc(w0.note)}.`
+      });
+    });
+    /* 4. Beispielsatz mit Lücke: das passende Wort einsetzen */
+    const exFill = (e.examples || []).find(x => {
+      const found = words.find(w => new RegExp('(^|\\s)' + bareWord(w.de).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x.de));
+      return !!found;
+    });
+    if (exFill) {
+      const hit = words.find(w => new RegExp('(^|\\s)' + bareWord(w.de).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(exFill.de));
+      const masked = exFill.de.replace(new RegExp(bareWord(hit.de).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '___');
+      qs.push({
+        type: 'fill',
+        q: `Setze das passende Wort ein: ${esc(masked)}`,
+        answer: [bareWord(hit.de)],
+        why: `„${esc(exFill.de)}“ – ${esc(exFill.en)}`
+      });
+    }
+  }
+
+  if (kind === 'ant') {
+    /* 1. Gegenteil erkennen */
+    const a = words[0], b = words[1];
+    if (a && b) {
+      const others = VOCAB_BY_KIND.ant.filter(o => o.id !== e.id).map(o => (o.words[1] || {}).de).filter(Boolean);
+      if (others.length >= 2) {
+        const opts = shuffleArr(pick(others, 2).concat([bareWord(b.de)]));
+        qs.push({
+          type: 'choice',
+          q: `Was ist das Gegenteil von <b>${esc(bareWord(a.de))}</b>?`,
+          options: opts,
+          answer: opts.indexOf(bareWord(b.de)),
+          why: `${esc(bareWord(a.de))} ⇄ ${esc(bareWord(b.de))}. ${esc(e.gloss || '')}`
+        });
+      }
+      /* 2. Rückrichtung */
+      qs.push({
+        type: 'fill',
+        q: `Gegenteil von <b>${esc(bareWord(b.de))}</b>: ___`,
+        answer: [bareWord(a.de)],
+        why: `Das Paar lautet ${esc(bareWord(a.de))} ⇄ ${esc(bareWord(b.de))}.`
+      });
+      /* 3. Welches Paar bildet überhaupt ein Gegensatzpaar? */
+      const otherPairs = VOCAB_BY_KIND.ant.filter(o => o.id !== e.id && o.words[1]);
+      if (otherPairs.length >= 3) {
+        const decoys = otherPairs.map(o => bareWord(o.words[0].de) + ' ⇄ ' + bareWord(o.words[1].de));
+        const mine = bareWord(a.de) + ' ⇄ ' + bareWord(b.de);
+        const opts = shuffleArr(pick(decoys, 2).concat([mine]));
+        qs.push({
+          type: 'choice',
+          q: `Welches Paar gehört zum Bereich <b>${esc(e.core || e.title)}</b>?`,
+          options: opts,
+          answer: opts.indexOf(mine),
+          why: `Richtig ist ${esc(mine)} – beide Pole beschreiben ${esc(e.core || 'denselben Bereich')}.`
+        });
+      }
+    }
+    /* 4. Richtig/Falsch zu einem Beispielsatz */
+    const ex = (e.examples || [])[0];
+    if (ex) {
+      qs.push({
+        type: 'tf',
+        q: `Der Satz „${esc(ex.de)}“ zeigt im Kern den Gegensatz <b>${esc(e.title)}</b>.`,
+        answer: true,
+        why: 'Der Satz stammt direkt aus diesem Eintrag.'
+      });
+    }
+    /* 5. Beispielsatz mit Lücke: einen der beiden Pole einsetzen */
+    const exFill = (e.examples || []).find(x => {
+      const hs = words.slice(0, 2).map(w => bareWord(w.de));
+      return hs.some(h => new RegExp('(^|\\s)' + h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x.de));
+    });
+    if (exFill) {
+      const hs = words.slice(0, 2).map(w => bareWord(w.de));
+      const hit = hs.find(h => new RegExp('(^|\\s)' + h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(exFill.de));
+      if (hit) {
+        const masked = exFill.de.replace(new RegExp(hit.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '___');
+        qs.push({
+          type: 'fill',
+          q: `Setze den passenden Pol ein: ${esc(masked)}`,
+          answer: [hit],
+          why: `„${esc(exFill.de)}“ – ${esc(exFill.en)}`
+        });
+      }
+    }
+  }
+
+  if (kind === 'wf') {
+    /* 1. Präfix zuordnen */
+    const withSplit = words.filter(w => Array.isArray(w.split) && w.gloss);
+    if (withSplit.length >= 3) {
+      const target = pick(withSplit, 3);
+      target.forEach((w, k) => {
+        const correct = w.split[0] || '—';
+        const prePool = words
+          .filter(x => Array.isArray(x.split) && (x.split[0] || '—') !== correct)
+          .map(x => x.split[0] || '—');
+        const opts = pick(Array.from(new Set(prePool)), 2).concat([correct]).filter(Boolean);
+        if (opts.length < 2) return;
+        const finalOpts = shuffleArr(opts);
+        qs.push({
+          type: 'choice',
+          q: `${esc(w.gloss)} — welches Präfix fehlt? ___${esc(w.split[1])}`,
+          options: finalOpts.map(p => p === '—' ? 'ohne Präfix' : p + '-'),
+          answer: finalOpts.indexOf(correct),
+          why: `<b>${esc(w.de)}</b> = ${esc((w.split[0] || 'ohne Präfix'))} + ${esc(w.split[1])}. ${esc(w.gloss)}.`
+        });
+        /* 2. Bedeutung in eigener Lücke */
+        if (k === 0) {
+          qs.push({
+            type: 'fill',
+            q: `Welches Verb der Familie bedeutet: <b>${esc(w.gloss)}</b>? ___`,
+            answer: [bareWord(w.de)],
+            why: `Gesucht war ${esc(bareWord(w.de))}. ${w.example ? '„' + esc(w.example) + '“' : ''}`
+          });
+        }
+      });
+    }
+    /* 3. Stamm erkennen */
+    qs.push({
+      type: 'fill',
+      q: `Alle Wörter dieser Familie teilen den Stamm <b>___</b>.`,
+      answer: [e.title.replace(/^(der|die|das)\s+/i, '')],
+      why: `Der gemeinsame Stamm ist „${esc(e.title)}“ – die Präfixe verändern jeweils die Bedeutung.`
+    });
+  }
+
+  /* Immer: ein Beispielsatz als Satzbau-Aufgabe */
+  const ex = (e.examples || []).find(x => x.de.split(/\s+/).length >= 4 && x.de.split(/\s+/).length <= 9);
+  if (ex) {
+    const parts = ex.de.replace(/[.,!?„“]/g, '').split(/\s+/).filter(Boolean);
+    qs.push({
+      type: 'order',
+      q: 'Baue den Satz aus diesem Eintrag.',
+      words: shuffleArr(parts),
+      answer: [ex.de.replace(/[„“]/g, '').trim()],
+      why: `„${esc(ex.de)}“ – ${esc(ex.en)}`
+    });
+  }
+
+  /* Immer: Richtig/Falsch zur Kernaussage */
+  if (e.gloss) {
+    qs.push({
+      type: 'tf',
+      q: `Diese Gruppe ist dem Oberbegriff <b>${esc(e.core || e.title)}</b> zuzuordnen.`,
+      answer: true,
+      why: `${esc(e.gloss.replace(/<[^>]+>/g, '').slice(0, 140))}${e.gloss.length > 140 ? ' …' : ''}`
+    });
+  }
+
+  const final = qs.slice(0, 8);
+  final.forEach((q, i) => { q._no = i + 1; });
+  return final;
+}
+
+/* ---------- Übungs-Engine (eigene Instanz, unabhängig von der Grammatik) ---------- */
+const VEx = { entry: null, items: [], i: 0, answers: [], answered: false };
+
+function startVocabExercise(entry, host) {
+  VEx.entry = entry;
+  VEx.items = buildVocabQuestions(entry);
+  VEx.i = 0;
+  VEx.answers = [];
+  VEx.answered = false;
+  host.innerHTML = '<div id="vqCard"></div>';
+  renderVocabQuestion();
+}
+
+function typeLabelV(t) {
+  return { choice: 'Multiple Choice', fill: 'Lücke', order: 'Satzbau', tf: 'Richtig oder falsch' }[t] || 'Übung';
+}
+
+function renderVocabQuestion() {
+  const host = $('#vqCard');
+  if (!host) return;
+  const q = VEx.items[VEx.i];
+  const n = VEx.items.length;
+  if (!q) return;
+
+  let inputHTML = '';
+  if (q.type === 'choice') {
+    inputHTML = `<div class="opt-list">${q.options.map((o, i) =>
+      `<button class="opt" data-i="${i}"><span class="key">${String.fromCharCode(65 + i)}</span><span>${esc(o)}</span></button>`).join('')}</div>`;
+  } else if (q.type === 'tf') {
+    inputHTML = `<div class="tf-row">
+      <button class="opt" data-b="1"><span class="key">✓</span><span>Richtig</span></button>
+      <button class="opt" data-b="0"><span class="key">✗</span><span>Falsch</span></button>
+    </div>`;
+  } else if (q.type === 'fill') {
+    inputHTML = `<div class="text-answer">
+      <input type="text" id="vfillIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Antwort eingeben …">
+      <button class="btn" id="vfillOk">Prüfen</button>
+    </div>`;
+  } else if (q.type === 'order') {
+    inputHTML = `<div class="order-slot" id="vslot"></div>
+      <div class="order-bank" id="vbank">${(q.words || []).map(w =>
+        `<button class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
+      <button class="btn" id="vorderOk">Prüfen</button>`;
+  }
+
+  host.innerHTML = `
+    <div class="ex-wrap" style="margin-top:22px">
+      <div class="ex-top">
+        <span class="ex-count">Frage ${VEx.i + 1} / ${n}</span>
+        <span class="bar"><i style="width:${pct(VEx.i, n)}%"></i></span>
+        <span class="pill plain" style="font-size:11px">${typeLabelV(q.type)}</span>
+      </div>
+      <div class="q-card">
+        <div class="q-type">${esc(VEx.entry.title)}${q._no ? ` · Aufgabe ${q._no}` : ''}</div>
+        <div class="q-prompt">${q.q}</div>
+        ${inputHTML}
+        <div id="vfb"></div>
+      </div>
+    </div>`;
+
+  const card = $('.q-card', host);
+
+  if (q.type === 'choice') {
+    $$('.opt', card).forEach(btn => btn.addEventListener('click', () => {
+      if (VEx.answered) return;
+      const idx = +btn.dataset.i;
+      const right = idx === q.answer;
+      $$('.opt', card).forEach(b => {
+        b.classList.add('locked');
+        const i = +b.dataset.i;
+        if (i === q.answer) b.classList.add('correct');
+        else if (i === idx) b.classList.add('wrong');
+        else b.classList.add('dim');
+      });
+      finishVocabQuestion(right, q.options[idx], q.options[q.answer], q);
+    }));
+  }
+
+  if (q.type === 'tf') {
+    $$('.opt', card).forEach(btn => btn.addEventListener('click', () => {
+      if (VEx.answered) return;
+      const pick = btn.dataset.b === '1';
+      const right = pick === q.answer;
+      $$('.opt', card).forEach(b => {
+        b.classList.add('locked');
+        const bv = b.dataset.b === '1';
+        if (bv === q.answer) b.classList.add('correct');
+        else if (b === btn) b.classList.add('wrong');
+      });
+      finishVocabQuestion(right, pick ? 'Richtig' : 'Falsch', q.answer ? 'Richtig' : 'Falsch', q);
+    }));
+  }
+
+  if (q.type === 'fill') {
+    const inp = $('#vfillIn', card);
+    const check = () => {
+      if (VEx.answered) return;
+      const val = inp.value.trim();
+      if (!val) { inp.focus(); return; }
+      const accepted = (Array.isArray(q.answer) ? q.answer : [q.answer]).map(norm);
+      const right = accepted.indexOf(norm(val)) > -1;
+      inp.classList.add(right ? 'ok' : 'bad');
+      inp.readOnly = true;
+      $('#vfillOk', card).disabled = true;
+      finishVocabQuestion(right, val, q.answer[0], q);
+    };
+    $('#vfillOk', card).addEventListener('click', check);
+    inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') check(); });
+    setTimeout(() => inp.focus(), 80);
+  }
+
+  if (q.type === 'order') {
+    const slot = $('#vslot', card), bank = $('#vbank', card);
+    $$('.chip', bank).forEach(ch => ch.addEventListener('click', () => {
+      if (VEx.answered || ch.classList.contains('ghost')) return;
+      ch.classList.add('ghost');
+      const c = document.createElement('button');
+      c.className = 'chip';
+      c.textContent = ch.dataset.w;
+      c.dataset.src = Array.prototype.indexOf.call($$('.chip', bank), ch);
+      c.addEventListener('click', () => {
+        if (VEx.answered) return;
+        const src = $$('.chip', bank)[+c.dataset.src];
+        if (src) src.classList.remove('ghost');
+        c.remove();
+      });
+      slot.appendChild(c);
+    }));
+    $('#vorderOk', card).addEventListener('click', () => {
+      if (VEx.answered) return;
+      const chips = $$('.chip', slot);
+      const sentence = chips.map(c => c.textContent).join(' ');
+      if (!sentence) { toast('Baue zuerst einen Satz.'); return; }
+      const right = q.answer.map(norm).indexOf(norm(sentence)) > -1;
+      if (right) chips.forEach(c => { c.style.borderColor = 'var(--gruen)'; c.style.background = 'var(--gruen-soft)'; });
+      finishVocabQuestion(right, sentence, q.answer[0], q);
+    });
+  }
+}
+
+function finishVocabQuestion(right, mine, correct, q) {
+  VEx.answered = true;
+  VEx.answers.push({ q, right, mine, correct });
+
+  const fb = $('#vfb');
+  fb.innerHTML = `
+    <div class="feedback ${right ? 'ok' : 'no'}">
+      <b>${right ? 'Richtig!' : 'Nicht ganz'}</b>
+      ${right ? '' : `Deine Antwort: <span class="ans">${esc(mine)}</span> · Richtig wäre: <span class="ans">${esc(correct)}</span><br>`}
+      ${q.why || ''}
+    </div>
+    <div class="ex-foot">
+      <span style="font-size:12.5px;color:var(--muted)">${VEx.i + 1 < VEx.items.length ? 'Weiter zur nächsten Frage' : 'Das war die letzte Frage'}</span>
+      <button class="btn" id="vNext">${VEx.i + 1 < VEx.items.length ? 'Weiter' : 'Ergebnis ansehen'} ${icon('arrowRight')}</button>
+    </div>`;
+
+  $('#vNext').addEventListener('click', () => {
+    VEx.i++;
+    VEx.answered = false;
+    if (VEx.i < VEx.items.length) renderVocabQuestion();
+    else showVocabResult();
+  });
+}
+
+function showVocabResult() {
+  const host = $('#vqCard');
+  const n = VEx.answers.length;
+  const right = VEx.answers.filter(a => a.right).length;
+  const score = pct(right, n);
+  const prev = Store.vocabOf(VEx.entry.id);
+  Store.vocabResult(VEx.entry.id, score);
+  Store.touchDay(1);
+
+  let msg = 'Lies die Erklärung noch einmal – dann sitzt es beim zweiten Versuch.';
+  if (score === 100) msg = 'Perfekt! Dieser Eintrag sitzt.';
+  else if (score >= 80) msg = 'Sehr gut – nur noch Kleinigkeiten.';
+  else if (score >= 70) msg = 'Bestanden. Ein zweiter Durchgang festigt es.';
+  else if (score >= 40) msg = 'Gute Basis. Schau dir die Beispiele noch einmal an.';
+
+  const wrong = VEx.answers.filter(a => !a.right);
+
+  host.innerHTML = `
+    <div class="card result-card" style="margin-top:22px">
+      <div class="score">${score}<small> %</small></div>
+      <h2>${right} von ${n} richtig</h2>
+      <p class="msg">${msg}${prev.best > score ? `<br><span style="font-size:12.5px">Dein bisheriges Bestes: ${prev.best} %</span>` : ''}</p>
+      <div class="result-actions">
+        <button class="btn" id="vAgain">${icon('refresh')} Noch einmal</button>
+        <a class="btn ghost" href="#/wortschatz/eintrag/${VEx.entry.id}">${icon('book')} Erklärung lesen</a>
+        <a class="btn ghost" href="#/wortschatz">Zur Übersicht</a>
+      </div>
+      ${wrong.length ? `
+        <div class="wrong-list" style="text-align:left">
+          <h3 style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Das solltest du wiederholen</h3>
+          ${wrong.map(w => `
+            <div class="wrong-item">
+              <div class="q">${w.q._no ? `<span class="w-no">${w.q._no}</span>` : ''}${w.q.q}</div>
+              <div style="margin-top:4px"><span class="yours">${esc(w.mine)}</span> → <span class="ans">${esc(w.correct)}</span></div>
+              ${w.q.why ? `<div style="margin-top:3px;font-size:13px;color:var(--ink-2)">${w.q.why}</div>` : ''}
+            </div>`).join('')}
+        </div>` : ''}
+    </div>`;
+
+  $('#vAgain').addEventListener('click', () => startVocabExercise(VEx.entry, $('#wexHost')));
 }
 
 /* ============================================================
@@ -1302,8 +2072,18 @@ function drawDone(main) {
 function viewProgress(main) {
   const gDone = GRAMMAR.filter(t => Store.grammarDone(t.id)).length;
   const hDone = DIALOGS.filter(d => Store.listeningDone(d.id)).length;
+  const wDone = VOCAB_ALL.filter(e => Store.vocabDone(e.id)).length;
   const totalEx = GRAMMAR.reduce((s, t) => s + t.exercises.length, 0);
-  const cards = Store.cardsGet();
+
+  const vocabRows = VOCAB_KIND_ORDER.map(k => {
+    const list = VOCAB_BY_KIND[k];
+    const done = list.filter(e => Store.vocabDone(e.id)).length;
+    return `<div class="ach-row">
+      <span class="dot ${done === list.length && list.length ? 'on' : ''}"></span>
+      <span class="nm">${VOCAB_KINDS[k].label}</span>
+      <span class="pct">${done}/${list.length}</span>
+    </div>`;
+  }).join('');
 
   const rows = GRAMMAR.map(t => {
     const g = Store.grammarOf(t.id);
@@ -1343,7 +2123,7 @@ function viewProgress(main) {
     <div class="grid c4">
       <div class="card stat-big"><div class="n">${gDone}<span style="font-size:16px;color:var(--muted)">/${GRAMMAR.length}</span></div><div class="l">Grammatikthemen geschafft</div><div class="sub">${totalEx} Übungen insgesamt</div></div>
       <div class="card stat-big"><div class="n">${hDone}<span style="font-size:16px;color:var(--muted)">/${DIALOGS.length}</span></div><div class="l">Hörtexte verstanden</div><div class="sub">mind. 70 % der Fragen</div></div>
-      <div class="card stat-big"><div class="n">${cards.known.length}</div><div class="l">Wendungen als gewusst markiert</div><div class="sub">${cards.unknown.length} zum Wiederholen</div></div>
+      <div class="card stat-big"><div class="n">${wDone}<span style="font-size:16px;color:var(--muted)">/${VOCAB_TOTAL}</span></div><div class="l">Wortschatz-Einträge geschafft</div><div class="sub">Synonyme, Antonyme, Wortfamilien</div></div>
       <div class="card stat-big"><div class="n">${Store.streak()}</div><div class="l">Tage in Folge</div><div class="sub">${Store.daysActive()} aktive Tage gesamt</div></div>
     </div>
 
@@ -1368,6 +2148,12 @@ function viewProgress(main) {
         <div class="section-title" style="margin-bottom:8px"><h2 style="font-size:17px">Hörverstehen</h2><span>${hDone}/${DIALOGS.length}</span></div>
         <div class="ach-list">${hrows}</div>
       </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <div class="section-title" style="margin-bottom:8px"><h2 style="font-size:17px">Wortschatz</h2><span>${wDone}/${VOCAB_TOTAL}</span></div>
+      <div class="ach-list">${vocabRows}</div>
+      <div style="margin-top:12px"><a class="btn ghost small" href="#/wortschatz">${icon('vocab')} Zum Wortschatz</a></div>
     </div>
 
     <div class="card" style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">

@@ -24,7 +24,10 @@ const ICONS = {
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
   sound: '<path d="M5 10v4M9 7v10M13 5v14M17 8.5v7M21 11v2"/>',
-  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>'
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  vocab: '<path d="M3 5.5h7a2 2 0 0 1 2 2V20a2.5 2.5 0 0 0-2.5-2.5H3Z"/><path d="M21 5.5h-7a2 2 0 0 0-2 2V20a2.5 2.5 0 0 1 2.5-2.5H21Z"/>',
+  swap: '<path d="M3.5 8.5h13"/><path d="m13 5 3.5 3.5L13 12"/><path d="M20.5 15.5h-13"/><path d="m11 12-3.5 3.5L11 19"/>',
+  tree: '<path d="M12 4v6"/><path d="M12 10H6.5v4"/><path d="M12 10h5.5v4"/><path d="M12 10v4"/><circle cx="12" cy="3" r="1.6"/><rect x="4" y="14" width="5" height="4.5" rx="1"/><rect x="9.5" y="14" width="5" height="4.5" rx="1"/><rect x="15" y="14" width="5" height="4.5" rx="1"/>'
 };
 
 function icon(name, cls) {

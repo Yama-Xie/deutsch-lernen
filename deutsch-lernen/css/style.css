@@ -1172,6 +1172,211 @@ p:last-child { margin-bottom: 0; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ============================================================
+   Wortschatz – Synonyme, Antonyme, Wortfamilien
+   ============================================================ */
+
+/* ---------- Kategorie-Umschalter ---------- */
+.vocab-tabs { display: flex; gap: 9px; flex-wrap: wrap; margin-bottom: 14px; }
+.vocab-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 15px 9px 13px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background .16s, border-color .16s, color .16s, transform .16s;
+}
+.vocab-tab .ico { width: 16px; height: 16px; }
+.vocab-tab:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.vocab-tab.active { background: var(--ink); color: #fdfbf6; border-color: var(--ink); }
+.vocab-tab .vt-n {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 20px;
+  background: var(--paper-2);
+  color: var(--muted);
+  font-weight: 700;
+}
+.vocab-tab.active .vt-n { background: rgba(255, 255, 255, .18); color: #fdfbf6; }
+
+.vocab-lead {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border-left: 3px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  padding: 12px 16px;
+  max-width: 78ch;
+}
+
+/* ---------- Karten-Raster ---------- */
+.vocab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 13px;
+}
+.vocab-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  text-decoration: none;
+  color: inherit;
+  transition: box-shadow .18s, border-color .18s, transform .18s;
+}
+.vocab-card:hover { box-shadow: var(--shadow-lift); border-color: var(--line-strong); transform: translateY(-2px); }
+.vocab-card.done { border-left: 3px solid var(--gruen); }
+
+.vc-top { display: flex; align-items: flex-start; gap: 10px; }
+.vc-ico {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  background: var(--paper-2);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.vc-ico .ico { width: 16px; height: 16px; }
+.vc-head { flex: 1; min-width: 0; }
+.vc-head h3 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.vc-core { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+.vc-words { display: flex; flex-wrap: wrap; gap: 5px; }
+.vw {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.vw.more { color: var(--muted); background: transparent; border-style: dashed; }
+
+.vc-foot { display: flex; align-items: center; gap: 9px; margin-top: auto; padding-top: 3px; }
+.vc-foot .bar { flex: 1; height: 5px; }
+.vc-score {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vc-foot .pill { font-size: 10px; padding: 2px 7px; }
+
+/* ---------- Detailseite: Wortliste ---------- */
+.wd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.wd-row { padding: 13px 0; border-bottom: 1px dashed var(--line); }
+.wd-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.wd-row:first-child { padding-top: 0; }
+.wd-main { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.wd-de { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.wd-note { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.55; }
+.wd-eg {
+  font-size: 13px;
+  color: var(--muted);
+  font-style: italic;
+  margin-top: 5px;
+  padding-left: 11px;
+  border-left: 2px solid var(--line-strong);
+}
+
+/* ---------- Präfix-Hervorhebung ---------- */
+.wd-de.split, .wf-w { letter-spacing: 0; }
+.wd-de .pre, .wf-w .pre {
+  color: var(--rot);
+  font-weight: 700;
+  font-style: normal;
+}
+.wd-de .pre { margin-right: 1px; }
+.wf-w .stem { color: var(--ink); font-weight: 650; }
+.wf-w .pre { font-weight: 700; }
+
+.pfx-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.pfx-chip {
+  font-size: 12.5px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+.pfx-chip em { color: var(--rot); font-style: normal; font-weight: 700; }
+
+/* ---------- Wortfamilien-Baum ---------- */
+.wf-card { background: linear-gradient(180deg, #fffdf9, var(--card)); }
+.wf-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 9px;
+}
+.wf-node {
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.wf-node:hover {
+  border-color: var(--rot);
+  box-shadow: 0 3px 12px -6px rgba(192, 42, 36, .5);
+  transform: translateY(-1px);
+}
+.wf-node .wf-w { font-size: 15px; }
+.wf-node .wf-g { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.wf-node .wf-l {
+  display: inline-block;
+  font-size: 10px;
+  color: var(--blau);
+  background: var(--blau-soft);
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+/* ---------- Kontrast-Kasten ---------- */
+.contrast-card {
+  border-left: 3px solid var(--gold);
+  background: #fffdf5;
+}
+.contrast-card .cc-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #8a6410;
+  margin-bottom: 7px;
+}
+.contrast-card .cc-label .ico { width: 14px; height: 14px; }
+.contrast-card p { font-size: 14px; line-height: 1.65; color: var(--ink-2); margin: 0; }
+
+.vocab-lead + .search-wrap { margin-top: 0; }
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
@@ -1238,4 +1443,41 @@ p:last-child { margin-bottom: 0; }
   .flash .word { font-size: 30px; }
   .hero .stat-row { gap: 18px; }
   .stat b { font-size: 21px; }
+
+  /* Wortschatz auf kleinen Bildschirmen: zwei oben, der dritte volle Breite */
+  .vocab-tabs { gap: 6px; }
+  .vocab-tab {
+    padding: 9px 10px;
+    font-size: 13px;
+    gap: 6px;
+    flex: 1 1 calc(50% - 3px);
+    min-width: 0;
+    justify-content: center;
+  }
+  .vocab-tab:nth-child(3) { flex: 1 1 100%; }
+  .vocab-tab .vt-lb { white-space: nowrap; }
+  .vocab-tab .ico { flex: 0 0 15px; width: 15px; height: 15px; }
+  .vocab-tab .vt-n { flex: 0 0 auto; padding: 1px 6px; font-size: 10.5px; }
+  .vocab-grid { grid-template-columns: 1fr; }
+  .vocab-lead { font-size: 13px; padding: 11px 13px; }
+  .wf-map { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .wf-node { padding: 9px 10px; }
+  .wf-node .wf-w { font-size: 14px; }
+  .wd-de { font-size: 15px; }
+  /* Der Trennbalken neben „Nur offene“ hat auf schmalen Geräten keinen Platz mehr */
+  .vsep { display: none; }
+}
+
+/* Sieben Navigationspunkte werden auf schmalen Geräten eng –
+   Schrift und Innenabstand etwas zurücknehmen, damit nichts abgeschnitten wird. */
+@media (max-width: 420px) {
+  .nav-item {
+    font-size: 8.5px;
+    padding: 6px 1px 4px;
+    gap: 2px;
+    letter-spacing: -.02em;
+  }
+  .nav-item .ico { width: 17px; height: 17px; }
+  .sidebar { padding: 5px 3px calc(5px + env(safe-area-inset-bottom)); }
+  .wf-map { grid-template-columns: 1fr; }
 }

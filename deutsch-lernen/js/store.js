@@ -7,6 +7,7 @@
      listening: { [dialoId]: { best: 0-100, tries: n, answers: [..], ts } },
      phrases: { [phraseId]: { seen: 1, starred: 1 } },
      cards: { known: [id], unknown: [id], pos: n },
+     vocab: { [entryId]: { best: 0-100, tries: n, last: 0-100, ts } },
      stats: { days: { 'YYYY-MM-DD': count }, speechRate: 0.95, lastRoute: '' }
    }
    ============================================================ */
@@ -20,6 +21,7 @@ const Store = (function () {
     listening: {},
     phrases: {},
     cards: { known: [], unknown: [], pos: 0 },
+    vocab: {},
     stats: { days: {}, speechRate: 0.95, lastRoute: '' }
   });
 
@@ -129,6 +131,28 @@ const Store = (function () {
   function cardsGet() { return data.cards; }
   function cardReset() { data.cards = { known: [], unknown: [], pos: 0 }; save(); }
 
+  /* ---------------- Wortschatz (Synonyme / Antonyme / Wortfamilien) ---------------- */
+  function vocabResult(entryId, percent) {
+    const t = data.vocab[entryId] || { best: 0, tries: 0, last: 0, ts: 0 };
+    t.tries += 1;
+    t.last = percent;
+    if (percent > t.best) t.best = percent;
+    t.ts = Date.now();
+    data.vocab[entryId] = t;
+    save();
+    return t;
+  }
+  function vocabOf(entryId) {
+    return data.vocab[entryId] || { best: 0, tries: 0, last: 0, ts: 0 };
+  }
+  function vocabDone(entryId) { return vocabOf(entryId).best >= 70; }
+  function vocabAll() { return data.vocab; }
+
+  /** Wie viele Einträge einer Liste sind geschafft? */
+  function vocabCountDone(list) {
+    return list.filter(e => vocabDone(e.id)).length;
+  }
+
   /* ---------------- Statistiken ---------------- */
   function stats() { return data.stats; }
   function setRate(r) { data.stats.speechRate = r; save(); }
@@ -168,6 +192,7 @@ const Store = (function () {
     listeningResult, listeningOf, listeningDone,
     phraseSeen, phraseStarred, toggleStar, starredPhrases,
     cardMark, cardState, cardsGet, cardReset,
+    vocabResult, vocabOf, vocabDone, vocabAll, vocabCountDone,
     stats, setRate, setLastRoute, daysActive, streak, totalActivities,
     touchDay, resetAll, exportAll
   };
